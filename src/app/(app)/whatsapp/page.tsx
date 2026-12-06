@@ -78,6 +78,7 @@ interface CampaignRow {
     bodyText: string;
   };
   segment: { name: string } | null;
+  messageLogs?: Array<{ errorMessage: string | null }>;
 }
 
 interface LeadRow {
@@ -164,7 +165,7 @@ export default function WhatsAppStudioPage() {
   const [attestOptIn, setAttestOptIn] = React.useState(true);
 
   // Message Designer State
-  const [designMode, setDesignMode] = React.useState<"custom" | "template">("custom");
+  const [designMode, setDesignMode] = React.useState<"custom" | "template">("template");
   const [campTemplateId, setCampTemplateId] = React.useState("");
   const [varMap, setVarMap] = React.useState<Record<string, string>>({
     "1": "firstName",
@@ -224,10 +225,13 @@ export default function WhatsAppStudioPage() {
     const data = await res.json();
 
     setTemplates(data.templates || []);
-    const firstApproved = (data.templates || []).find(
+    const approvedList = (data.templates || []).filter(
       (t: TemplateRow) => t.status === "APPROVED"
     );
-    if (firstApproved && !campTemplateId) setCampTemplateId(firstApproved.id);
+    const preferredTpl =
+      approvedList.find((t: TemplateRow) => t.name === "hello_world") ||
+      approvedList[0];
+    if (preferredTpl && !campTemplateId) setCampTemplateId(preferredTpl.id);
 
     setCampaigns(data.campaigns || []);
     if (data.campaigns?.length > 0 && !simCampaignId) {
@@ -804,7 +808,7 @@ export default function WhatsAppStudioPage() {
                 {designMode === "template" ? (
                   <div className="space-y-3">
                     <div>
-                      <Label>Choose Approved Template</Label>
+                      <Label>Choose Approved Meta Template</Label>
                       <select
                         value={campTemplateId}
                         onChange={(e) => setCampTemplateId(e.target.value)}
@@ -818,9 +822,42 @@ export default function WhatsAppStudioPage() {
                         ))}
                       </select>
                     </div>
+                    {(selectedTemplate?.headerType === "IMAGE" ||
+                      selectedTemplate?.headerType === "VIDEO" ||
+                      selectedTemplate?.headerType === "DOCUMENT") && (
+                      <div className="grid sm:grid-cols-2 gap-2.5 rounded-xl border bg-slate-50 p-3">
+                        <label className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-emerald-400 bg-white px-3 py-2 text-xs font-semibold text-emerald-700 cursor-pointer hover:bg-emerald-50">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>
+                            {uploadingMedia
+                              ? "Uploading..."
+                              : uploadedMediaName
+                                ? `Uploaded: ${uploadedMediaName}`
+                                : `Upload ${selectedTemplate.headerType}`}
+                          </span>
+                          <input
+                            type="file"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleUploadMedia(f);
+                            }}
+                          />
+                        </label>
+                        <Input
+                          value={headerMediaUrl}
+                          onChange={(e) => setHeaderMediaUrl(e.target.value)}
+                          placeholder="Or paste HTTPS media URL..."
+                          className="bg-white text-xs"
+                        />
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <>
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+                      <strong>Note for Live Meta Sending:</strong> Meta requires every template name to be approved in your Meta WABA first. Use <strong>Saved Templates</strong> (like <code>hello_world</code>) for instant live delivery, or create &amp; submit a new template under the <strong>Templates</strong> tab.
+                    </div>
                     {/* Header Attachment Picker */}
                     <div className="space-y-2">
                       <Label>Header Attachment (Photo / Video / PDF / Text)</Label>
@@ -1481,14 +1518,31 @@ export default function WhatsAppStudioPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {campaigns.map((c) => (
-                      <tr key={c.id} className="border-b last:border-0">
-                        <td className="py-2.5 pr-4 font-medium">{c.name}</td>
-                        <td className="py-2.5 pr-4">
-                          <Badge variant={c.status === "COMPLETED" ? "success" : "secondary"}>
-                            {c.status}
-                          </Badge>
-                        </td>
+                    {campaigns.map((c) => {
+                      const err = c.messageLogs?.[0]?.errorMessage;
+                      return (
+                        <tr key={c.id} className="border-b last:border-0">
+                          <td className="py-2.5 pr-4">
+                            <div className="font-medium">{c.name}</div>
+                            {err && (
+                              <p className="text-[11px] text-red-600 max-w-xs truncate" title={err}>
+                                {err}
+                              </p>
+                            )}
+                          </td>
+                          <td className="py-2.5 pr-4">
+                            <Badge
+                              variant={
+                                c.status === "COMPLETED"
+                                  ? "success"
+                                  : c.status === "FAILED"
+                                    ? "destructive"
+                                    : "secondary"
+                              }
+                            >
+                              {c.status}
+                            </Badge>
+                          </td>
                         <td className="py-2.5 pr-4">{c.sentCount}</td>
                         <td className="py-2.5 pr-4">{c.deliveredCount}</td>
                         <td className="py-2.5 pr-4">{c.readCount}</td>
@@ -1507,7 +1561,8 @@ export default function WhatsAppStudioPage() {
                           </Button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

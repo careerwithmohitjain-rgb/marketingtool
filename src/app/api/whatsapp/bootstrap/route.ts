@@ -48,6 +48,11 @@ export async function GET(request: NextRequest) {
           },
         },
         segment: { select: { name: true } },
+        messageLogs: {
+          where: { status: "FAILED" },
+          select: { errorMessage: true },
+          take: 1,
+        },
       },
       orderBy: { createdAt: "desc" },
       take: 50,

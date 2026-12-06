@@ -116,10 +116,20 @@ export function startWhatsAppWorker() {
           errorMessage: err.message,
         },
       });
-      await prisma.whatsAppCampaign.update({
+      const updated = await prisma.whatsAppCampaign.update({
         where: { id: job.data.campaignId },
         data: { failedCount: { increment: 1 } },
+        select: { totalRecipients: true, sentCount: true, failedCount: true },
       });
+      if (updated.sentCount + updated.failedCount >= updated.totalRecipients) {
+        await prisma.whatsAppCampaign.update({
+          where: { id: job.data.campaignId },
+          data: {
+            status: updated.sentCount === 0 ? "FAILED" : "COMPLETED",
+            completedAt: new Date(),
+          },
+        });
+      }
     }
   });
 
