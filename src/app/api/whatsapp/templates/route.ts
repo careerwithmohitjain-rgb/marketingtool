@@ -6,7 +6,12 @@ import {
   fetchTemplatesFromMeta,
   submitTemplateToMeta,
 } from "@/lib/whatsapp-cloud";
-import { Prisma, WhatsAppTemplateStatus } from "@prisma/client";
+import {
+  Prisma,
+  WhatsAppHeaderType,
+  WhatsAppTemplateCategory,
+  WhatsAppTemplateStatus,
+} from "@prisma/client";
 
 const buttonSchema = z.object({
   type: z.enum(["QUICK_REPLY", "URL", "PHONE_NUMBER"]),
@@ -156,20 +161,60 @@ export async function PATCH() {
               ? "PAUSED"
               : "PENDING";
 
-      const updated = await prisma.whatsAppTemplate.updateMany({
+      const mappedCat: WhatsAppTemplateCategory =
+        rt.category === "UTILITY"
+          ? "UTILITY"
+          : rt.category === "AUTHENTICATION"
+            ? "AUTHENTICATION"
+            : "MARKETING";
+
+      const headerComp = rt.components?.find((c) => c.type === "HEADER");
+      const bodyComp = rt.components?.find((c) => c.type === "BODY");
+      const footerComp = rt.components?.find((c) => c.type === "FOOTER");
+      const buttonsComp = rt.components?.find((c) => c.type === "BUTTONS");
+
+      const headerType: WhatsAppHeaderType =
+        headerComp?.format === "IMAGE"
+          ? "IMAGE"
+          : headerComp?.format === "VIDEO"
+            ? "VIDEO"
+            : headerComp?.format === "DOCUMENT"
+              ? "DOCUMENT"
+              : headerComp?.format === "TEXT"
+                ? "TEXT"
+                : "NONE";
+
+      await prisma.whatsAppTemplate.upsert({
         where: {
-          workspaceId: ctx.workspace.id,
-          name: rt.name,
-          language: rt.language,
+          workspaceId_name_language: {
+            workspaceId: ctx.workspace.id,
+            name: rt.name,
+            language: rt.language,
+          },
         },
-        data: {
+        update: {
           metaTemplateId: rt.id,
           status: mappedStatus,
           rejectionReason: rt.rejected_reason || null,
           lastSyncedAt: new Date(),
         },
+        create: {
+          workspaceId: ctx.workspace.id,
+          metaTemplateId: rt.id,
+          name: rt.name,
+          category: mappedCat,
+          language: rt.language,
+          status: mappedStatus,
+          headerType,
+          headerContent: headerComp?.text || null,
+          bodyText: bodyComp?.text || rt.name,
+          footerText: footerComp?.text || null,
+          buttons: (buttonsComp?.buttons || []) as Prisma.InputJsonValue,
+          rejectionReason: rt.rejected_reason || null,
+          lastSyncedAt: new Date(),
+        },
       });
-      if (updated.count > 0) syncedCount++;
+      syncedCount++;
     }
 
     const templates = await prisma.whatsAppTemplate.findMany({

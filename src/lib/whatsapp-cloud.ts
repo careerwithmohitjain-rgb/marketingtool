@@ -239,6 +239,12 @@ export async function fetchTemplatesFromMeta(params: {
       category: string;
       language: string;
       rejected_reason?: string;
+      components?: Array<{
+        type: string;
+        format?: string;
+        text?: string;
+        buttons?: Array<{ type: string; text: string; url?: string; phone_number?: string }>;
+      }>;
     }>;
   };
 }
