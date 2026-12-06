@@ -43,7 +43,7 @@ async function main() {
       physicalAddress: "548 Market St, Suite 41200, San Francisco, CA 94104",
       creditBalance: 4850,
       isNewAccount: true,
-      dailyWhatsAppLimit: 250,
+      dailyWhatsAppLimit: 1000,
       dailyEmailLimit: 500,
       acceptableUseAcceptedAt: new Date(),
       onboardingSteps: {

@@ -44,7 +44,7 @@ model Workspace {
   physicalAddress           String   @default("123 Business Ave, Suite 100, San Francisco, CA 94105")
   creditBalance             Int      @default(1000)
   isNewAccount              Boolean  @default(true)
-  dailyWhatsAppLimit        Int      @default(250)
+  dailyWhatsAppLimit        Int      @default(1000)
   dailyEmailLimit           Int      @default(500)
   whatsappSentToday         Int      @default(0)
   emailSentToday            Int      @default(0)
