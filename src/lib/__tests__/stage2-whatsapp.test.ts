@@ -7,6 +7,7 @@ import {
   renderWhatsAppPreview,
   verifyMetaWebhookSignature,
 } from "@/lib/whatsapp-cloud";
+import { parsePastedNumbers } from "@/lib/whatsapp-audience";
 
 describe("Stage 2: WhatsApp Bulk Campaigns Module", () => {
   it("extracts template variables and renders personalized WhatsApp preview", () => {
@@ -69,6 +70,41 @@ describe("Stage 2: WhatsApp Bulk Campaigns Module", () => {
       dailyCap: 10000,
       maxMessagesPerSecond: 35,
     });
+  });
+
+  it("supports VIDEO header components in Meta templates", () => {
+    const components = buildMetaTemplateComponents({
+      name: "product_demo_video",
+      category: "MARKETING",
+      language: "en_US",
+      headerType: "VIDEO",
+      headerContent: "https://cdn.example.com/demo.mp4",
+      bodyText: "Watch our 30s demo, {{1}}!",
+      buttons: [{ type: "QUICK_REPLY", text: "Click Here" }],
+    });
+
+    expect(components[0]).toMatchObject({ type: "HEADER", format: "VIDEO" });
+  });
+
+  it("parses pasted phone numbers, optional names, duplicates, and invalids", () => {
+    const parsed = parsePastedNumbers(
+      [
+        "+919876543210, Riya Sharma, Mumbai",
+        "9876543210, Riya Duplicate",
+        "9822334455, Priya",
+        "123",
+      ].join("\n")
+    );
+
+    expect(parsed.valid).toHaveLength(2);
+    expect(parsed.valid[0]).toEqual({
+      phone: "+919876543210",
+      firstName: "Riya",
+      lastName: "Sharma",
+      city: "Mumbai",
+    });
+    expect(parsed.duplicates).toBe(1);
+    expect(parsed.invalid).toHaveLength(1);
   });
 
   it("verifies Meta webhook HMAC-SHA256 signature", () => {

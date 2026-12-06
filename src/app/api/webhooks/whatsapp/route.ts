@@ -38,7 +38,11 @@ interface MetaWebhookBody {
           from: string;
           type: string;
           text?: { body: string };
-          button?: { text: string };
+          button?: { text: string; payload?: string };
+          interactive?: {
+            type?: string;
+            button_reply?: { id: string; title: string };
+          };
         }>;
       };
     }>;
@@ -130,13 +134,17 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // 2. Handle incoming messages & STOP opt-out keywords
+      // 2. Handle incoming messages, button clicks, lead capture & STOP opt-out keywords
       for (const msg of value.messages || []) {
         if (!config) continue;
 
         const normalizedPhone = normalizePhone(`+${msg.from.replace(/^\+/, "")}`) || `+${msg.from}`;
-        const bodyText = msg.text?.body || msg.button?.text || `[${msg.type} message]`;
+        const buttonLabel =
+          msg.button?.text || msg.interactive?.button_reply?.title || null;
+        const bodyText =
+          msg.text?.body || buttonLabel || `[${msg.type} message]`;
         const optOut = isOptOutKeyword(bodyText);
+        const isButtonClick = Boolean(buttonLabel);
 
         const contact = await prisma.contact.findFirst({
           where: {
@@ -169,12 +177,49 @@ export async function POST(request: NextRequest) {
           },
         });
 
+        // Auto-create or update Lead record on customer interaction
+        await prisma.whatsAppLead.upsert({
+          where: {
+            workspaceId_phone: {
+              workspaceId: config.workspaceId,
+              phone: normalizedPhone,
+            },
+          },
+          update: {
+            campaignId: latestLog?.campaignId ?? undefined,
+            interactionType: isButtonClick ? "BUTTON_CLICK" : "REPLY",
+            buttonClicked: buttonLabel || undefined,
+            lastMessage: bodyText,
+            status: optOut ? "OPTED_OUT" : "INTERESTED",
+            score: { increment: optOut ? 0 : isButtonClick ? 20 : 30 },
+            lastInteractedAt: new Date(),
+          },
+          create: {
+            workspaceId: config.workspaceId,
+            campaignId: latestLog?.campaignId ?? null,
+            contactId: contact?.id ?? null,
+            phone: normalizedPhone,
+            name: contact
+              ? `${contact.firstName} ${contact.lastName}`.trim() || normalizedPhone
+              : normalizedPhone,
+            interactionType: isButtonClick ? "BUTTON_CLICK" : "REPLY",
+            buttonClicked: buttonLabel,
+            lastMessage: bodyText,
+            status: optOut ? "OPTED_OUT" : "INTERESTED",
+            score: optOut ? 0 : isButtonClick ? 30 : 40,
+            lastInteractedAt: new Date(),
+          },
+        });
+
         if (latestLog) {
           await prisma.whatsAppCampaign.update({
             where: { id: latestLog.campaignId },
             data: {
               repliedCount: { increment: 1 },
-              ...(optOut ? { optedOutCount: { increment: 1 } } : {}),
+              ...(isButtonClick ? { clickedCount: { increment: 1 } } : {}),
+              ...(optOut
+                ? { optedOutCount: { increment: 1 } }
+                : { leadsCount: { increment: 1 } }),
             },
           });
         }

@@ -1,41 +1,41 @@
 import Link from "next/link";
 import {
   CheckCircle2,
-  Mail,
   MessageSquare,
   ShieldCheck,
   Zap,
   ArrowRight,
-  BarChart3,
   Users,
+  TrendingUp,
+  Image as ImageIcon,
 } from "lucide-react";
-import { APP_CONFIG, CREDIT_PACKS } from "@/lib/config";
+import { APP_CONFIG } from "@/lib/config";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-white text-slate-900">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 font-bold text-lg">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
               <Zap className="h-4 w-4" />
             </div>
             <span>{APP_CONFIG.appName}</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
-            <a href="#features" className="hover:text-foreground">
+          <nav className="hidden md:flex items-center gap-6 text-sm text-slate-600">
+            <a href="#features" className="hover:text-slate-900">
               Features
             </a>
-            <a href="#compliance" className="hover:text-foreground">
+            <a href="#compliance" className="hover:text-slate-900">
               Compliance
             </a>
-            <a href="#pricing" className="hover:text-foreground">
-              Pricing
+            <a href="#free-plan" className="hover:text-slate-900">
+              100% Free
             </a>
           </nav>
 
@@ -43,7 +43,7 @@ export default function LandingPage() {
             <Button variant="ghost" asChild>
               <Link href="/login">Sign in</Link>
             </Button>
-            <Button asChild>
+            <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" asChild>
               <Link href="/signup">
                 Start Free
                 <ArrowRight className="h-4 w-4" />
@@ -54,23 +54,27 @@ export default function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="py-16 md:py-24 px-4 sm:px-6 border-b bg-gradient-to-b from-primary/5 via-background to-background">
+      <section className="py-16 md:py-24 px-4 sm:px-6 border-b bg-gradient-to-b from-emerald-50/70 via-white to-white">
         <div className="max-w-5xl mx-auto text-center space-y-6">
-          <Badge variant="secondary" className="px-3 py-1 text-xs">
-            Official Meta WhatsApp Cloud API + Amazon SES
+          <Badge variant="success" className="px-3 py-1 text-xs">
+            100% Free Forever · Official WhatsApp Business Cloud API
           </Badge>
-          <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight">
-            Multi-Channel Marketing That Respects Consent & Scales Effortlessly
+          <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900">
+            Bulk WhatsApp Campaigns &amp; Lead Generation — Completely Free
           </h1>
-          <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto">
-            {APP_CONFIG.appName} unifies Bulk WhatsApp Campaigns and Bulk Email Campaigns
-            in one multi-tenant workspace—with built-in consent verification, automated
-            suppression lists, queue-backed delivery, and real-time analytics.
+          <p className="text-lg md:text-xl text-slate-600 max-w-3xl mx-auto">
+            Paste phone numbers or upload Excel files, design rich campaigns with Photos,
+            PDFs, Videos &amp; custom buttons, shoot at high speed, and track every customer
+            reply and lead in one fast workspace.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-            <Button size="lg" asChild>
+            <Button
+              size="lg"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              asChild
+            >
               <Link href="/signup">
-                Create Free Workspace (1,000 Credits)
+                Create Free Account (Unlimited)
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
@@ -81,175 +85,115 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Modules & Features */}
+      {/* Features */}
       <section id="features" className="py-16 md:py-20 px-4 sm:px-6 max-w-7xl mx-auto w-full">
         <div className="text-center mb-12 space-y-2">
-          <h2 className="text-3xl font-bold">Two Production Modules, One Unified Hub</h2>
-          <p className="text-muted-foreground">
-            Everything your growth team needs from contact capture to campaign attribution.
+          <h2 className="text-3xl font-bold">Everything You Need for WhatsApp Growth</h2>
+          <p className="text-slate-600">
+            Built for speed, rich media campaigns, and real-time lead capture.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Card>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card className="bg-white">
             <CardHeader>
-              <MessageSquare className="h-8 w-8 text-emerald-500 mb-2" />
-              <CardTitle>Official WhatsApp Cloud API</CardTitle>
+              <Users className="h-8 w-8 text-emerald-600 mb-2" />
+              <CardTitle className="text-base">Paste or Upload Excel</CardTitle>
               <CardDescription>
-                Connect your WABA & Phone Number ID directly via Meta Graph API. No
-                unofficial QR hacks.
+                Paste numbers directly or drop an Excel/CSV file with instant duplicate &amp;
+                invalid filtering.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground space-y-2">
-              <p>• Template manager with Meta approval sync</p>
-              <p>• Variables, header media & quick-reply buttons</p>
-              <p>• Shared team inbox + auto STOP opt-out handling</p>
-            </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-white">
             <CardHeader>
-              <Mail className="h-8 w-8 text-blue-500 mb-2" />
-              <CardTitle>High-Deliverability Bulk Email</CardTitle>
+              <ImageIcon className="h-8 w-8 text-sky-600 mb-2" />
+              <CardTitle className="text-base">Photo, Video, PDF &amp; Buttons</CardTitle>
               <CardDescription>
-                Powered by Amazon SES (or Resend/Brevo/SendGrid) with guided DNS setup.
+                Attach media headers, personalize with templates, and add up to 3 custom
+                buttons like &quot;Click Here&quot;.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground space-y-2">
-              <p>• SPF, DKIM & DMARC verification wizard</p>
-              <p>• Drag-and-drop block editor + HTML import</p>
-              <p>• A/B subject testing, opens, clicks & one-click unsubscribe</p>
-            </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-white">
             <CardHeader>
-              <Users className="h-8 w-8 text-violet-500 mb-2" />
-              <CardTitle>Smart Contacts & Workspaces</CardTitle>
+              <TrendingUp className="h-8 w-8 text-violet-600 mb-2" />
+              <CardTitle className="text-base">Lead Generation CRM</CardTitle>
               <CardDescription>
-                Team-ready workspaces with Owner, Admin, and Member permissions.
+                Track delivered, read, button clicks, and replies. Score &amp; qualify leads
+                from New to Converted.
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground space-y-2">
-              <p>• CSV & Excel import with column mapping</p>
-              <p>• Automatic duplicate & invalid contact detection</p>
-              <p>• Dynamic segments by tags, city & custom fields</p>
-            </CardContent>
+          </Card>
+
+          <Card className="bg-white">
+            <CardHeader>
+              <MessageSquare className="h-8 w-8 text-emerald-600 mb-2" />
+              <CardTitle className="text-base">Official Meta Cloud API</CardTitle>
+              <CardDescription>
+                No QR-session hacks or bans. Queue-backed sending with live inbox and auto
+                STOP opt-out handling.
+              </CardDescription>
+            </CardHeader>
           </Card>
         </div>
       </section>
 
-      {/* Compliance Section */}
-      <section id="compliance" className="py-16 px-4 sm:px-6 bg-muted/40 border-y">
+      {/* Compliance + Free Forever Section */}
+      <section id="compliance" className="py-16 px-4 sm:px-6 bg-slate-50 border-y">
         <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-10 items-center">
           <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 text-primary font-semibold text-sm">
+            <div className="inline-flex items-center gap-2 text-emerald-700 font-semibold text-sm">
               <ShieldCheck className="h-5 w-5" />
-              <span>Compliance & Reputation Protection</span>
+              <span>Built-In Consent &amp; Opt-Out Safety</span>
             </div>
-            <h2 className="text-3xl font-bold">Built-in Guardrails on Every Send</h2>
-            <p className="text-muted-foreground">
-              Protect your sender reputation and stay compliant with Meta policies,
-              CAN-SPAM, and GDPR out of the box.
-            </p>
-            <ul className="space-y-2.5 text-sm">
+            <h2 className="text-3xl font-bold">Fast Sending, Zero Compromise</h2>
+            <ul className="space-y-2.5 text-sm text-slate-700">
               {[
-                "Blocks any campaign send to contacts without channel-specific consent",
-                "Global opt-out suppression list enforced across workers & webhooks",
-                "Mandatory unsubscribe link, physical address & List-Unsubscribe header",
+                "Blocks sending to any contact on your global suppression list",
+                "Automatic STOP keyword detection & instant opt-out",
                 "Public opt-in form builder + embeddable website widget",
-                "Complete audit log of every campaign and daily new-account limits",
+                "Multi-user workspaces with Owner, Admin & Member roles",
+                "Full audit log of every campaign shot",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <Card className="p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <BarChart3 className="h-6 w-6 text-primary" />
-              <div>
-                <h3 className="font-semibold">BullMQ + Redis Rate-Limited Queues</h3>
-                <p className="text-xs text-muted-foreground">
-                  Respects Meta messaging tiers & retries transient errors automatically
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="rounded-lg border p-3 bg-background">
-                <p className="text-xs text-muted-foreground">WhatsApp Cost</p>
-                <p className="text-lg font-bold">{APP_CONFIG.whatsappCreditCost} credits / msg</p>
-              </div>
-              <div className="rounded-lg border p-3 bg-background">
-                <p className="text-xs text-muted-foreground">Email Cost</p>
-                <p className="text-lg font-bold">{APP_CONFIG.emailCreditCost} credit / msg</p>
-              </div>
-            </div>
+
+          <Card id="free-plan" className="p-8 bg-white border-emerald-200 shadow-sm space-y-4">
+            <Badge variant="success" className="w-fit">
+              Free For Everyone
+            </Badge>
+            <h3 className="text-3xl font-extrabold">$0 / month</h3>
+            <p className="text-sm text-slate-600">
+              No credit packs, no paywalls, no monthly subscriptions. Connect your own
+              WhatsApp Business Cloud API and shoot unlimited campaigns.
+            </p>
+            <Button
+              size="lg"
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+              asChild
+            >
+              <Link href="/signup">Get Started Free</Link>
+            </Button>
           </Card>
         </div>
       </section>
 
-      {/* Pricing Section */}
-      <section id="pricing" className="py-16 md:py-20 px-4 sm:px-6 max-w-6xl mx-auto w-full">
-        <div className="text-center mb-12 space-y-2">
-          <h2 className="text-3xl font-bold">Simple Pay-As-You-Grow Credit Packs</h2>
-          <p className="text-muted-foreground">
-            Start with 1,000 free credits. Top up anytime via Razorpay with zero monthly lock-in.
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6">
-          {CREDIT_PACKS.map((pack) => (
-            <Card
-              key={pack.id}
-              className={
-                "popular" in pack && pack.popular
-                  ? "border-primary shadow-md relative"
-                  : undefined
-              }
-            >
-              <CardHeader>
-                {"popular" in pack && pack.popular && (
-                  <Badge className="w-fit mb-2">Most Popular</Badge>
-                )}
-                <CardTitle>{pack.name}</CardTitle>
-                <CardDescription>{pack.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <span className="text-3xl font-bold">₹{pack.priceInr.toLocaleString()}</span>
-                  <span className="text-sm text-muted-foreground ml-2">
-                    (${pack.priceUsd} USD)
-                  </span>
-                </div>
-                <p className="text-sm font-medium text-primary">
-                  {pack.credits.toLocaleString()} Message Credits
-                </p>
-                <ul className="text-xs text-muted-foreground space-y-1.5">
-                  <li>• Up to {pack.credits.toLocaleString()} emails or {Math.floor(pack.credits / 2).toLocaleString()} WhatsApp messages</li>
-                  <li>• Unlimited team members & workspaces</li>
-                  <li>• Credits never expire</li>
-                </ul>
-                <Button className="w-full" asChild>
-                  <Link href="/signup">Get Started</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="mt-auto border-t py-8 px-4 sm:px-6 text-sm text-muted-foreground">
+      <footer className="mt-auto border-t py-8 px-4 sm:px-6 text-sm text-slate-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© {new Date().getFullYear()} {APP_CONFIG.appName}. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {APP_CONFIG.appName}.</p>
           <div className="flex items-center gap-6">
-            <Link href="/terms" className="hover:text-foreground">
-              Terms of Use & Acceptable Use
+            <Link href="/terms" className="hover:text-slate-900">
+              Terms of Use &amp; Acceptable Use
             </Link>
-            <Link href="/privacy" className="hover:text-foreground">
+            <Link href="/privacy" className="hover:text-slate-900">
               Privacy Policy
             </Link>
           </div>

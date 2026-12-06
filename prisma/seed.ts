@@ -281,11 +281,11 @@ async function main() {
     },
   });
 
-  const existingWaCamp = await prisma.whatsAppCampaign.findFirst({
+  let waCamp = await prisma.whatsAppCampaign.findFirst({
     where: { workspaceId: workspace.id, name: "December VIP WhatsApp Drop" },
   });
-  if (!existingWaCamp) {
-    const waCamp = await prisma.whatsAppCampaign.create({
+  if (!waCamp) {
+    waCamp = await prisma.whatsAppCampaign.create({
       data: {
         workspaceId: workspace.id,
         name: "December VIP WhatsApp Drop",
@@ -301,6 +301,8 @@ async function main() {
         readCount: 94,
         failedCount: 4,
         repliedCount: 18,
+        clickedCount: 34,
+        leadsCount: 28,
         optedOutCount: 2,
         createdById: owner.id,
       },
@@ -327,6 +329,58 @@ async function main() {
           readByTeam: false,
           campaignId: waCamp.id,
           createdAt: new Date(Date.now() - 3600000),
+        },
+      ],
+    });
+  } else if (waCamp.clickedCount === 0) {
+    waCamp = await prisma.whatsAppCampaign.update({
+      where: { id: waCamp.id },
+      data: { clickedCount: 34, leadsCount: 28 },
+    });
+  }
+
+  const existingLeadCount = await prisma.whatsAppLead.count({
+    where: { workspaceId: workspace.id },
+  });
+  if (existingLeadCount === 0) {
+    await prisma.whatsAppLead.createMany({
+      data: [
+        {
+          workspaceId: workspace.id,
+          campaignId: waCamp.id,
+          contactId: createdContacts[0]?.id ?? null,
+          phone: "+919876543210",
+          name: "Riya Sharma",
+          status: "QUALIFIED",
+          interactionType: "REPLY",
+          lastMessage: "Awesome! Does VIP25 work on the annual Pro plan?",
+          score: 85,
+          notes: "Interested in annual Pro upgrade",
+        },
+        {
+          workspaceId: workspace.id,
+          campaignId: waCamp.id,
+          contactId: createdContacts[1]?.id ?? null,
+          phone: "+14155550101",
+          name: "Liam Chen",
+          status: "CONVERTED",
+          interactionType: "BUTTON_CLICK",
+          buttonClicked: "Claim Offer",
+          lastMessage: "Clicked button: Claim Offer",
+          score: 95,
+          notes: "Redeemed VIP25 checkout link",
+        },
+        {
+          workspaceId: workspace.id,
+          campaignId: waCamp.id,
+          contactId: createdContacts[4]?.id ?? null,
+          phone: "+919811223344",
+          name: "Sofia Khan",
+          status: "INTERESTED",
+          interactionType: "BUTTON_CLICK",
+          buttonClicked: "Talk to Sales",
+          lastMessage: "Clicked button: Talk to Sales",
+          score: 65,
         },
       ],
     });

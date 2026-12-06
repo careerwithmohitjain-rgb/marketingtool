@@ -6,12 +6,12 @@ import {
   Send,
   CheckCheck,
   Eye,
-  AlertTriangle,
+  MousePointerClick,
+  UserCheck,
   UserMinus,
   CheckCircle2,
   Circle,
   MessageSquare,
-  Mail,
   ArrowRight,
   ShieldAlert,
 } from "lucide-react";
@@ -23,38 +23,35 @@ import { formatNumber, formatPercent } from "@/lib/utils";
 interface DashboardData {
   workspace: {
     name: string;
-    creditBalance: number;
-    isNewAccount: boolean;
     dailyWhatsAppLimit: number;
-    dailyEmailLimit: number;
     whatsappSentToday: number;
-    emailSentToday: number;
   };
-  combined: {
+  stats: {
     sent: number;
     delivered: number;
     read: number;
+    clicked: number;
+    replied: number;
     failed: number;
     optedOut: number;
   };
-  whatsapp: { sent: number; delivered: number; read: number; failed: number; optedOut: number };
-  email: { sent: number; delivered: number; read: number; failed: number; optedOut: number };
   totalContacts: number;
   suppressedCount: number;
+  leadsCount: number;
   onboarding: {
     whatsappConnected: boolean;
-    domainVerified: boolean;
     contactsImported: boolean;
     firstCampaignSent: boolean;
   };
   recentCampaigns: Array<{
     id: string;
-    channel: "WHATSAPP" | "EMAIL";
     name: string;
     status: string;
     sent: number;
     delivered: number;
-    engaged: number;
+    read: number;
+    clicked: number;
+    leads: number;
     failed: number;
     optedOut: number;
     createdAt: string;
@@ -76,29 +73,24 @@ export default function DashboardPage() {
     return (
       <div className="space-y-4">
         <h1 className="text-2xl font-bold">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Loading campaign analytics...</p>
+        <p className="text-sm text-muted-foreground">Loading WhatsApp analytics...</p>
       </div>
     );
   }
 
   const checklist = [
     {
-      label: "Connect WhatsApp Business number",
+      label: "Connect WhatsApp Business number (or use Sandbox)",
       done: data.onboarding.whatsappConnected,
       href: "/whatsapp",
     },
     {
-      label: "Verify email sending domain (SPF/DKIM/DMARC)",
-      done: data.onboarding.domainVerified,
-      href: "/email",
-    },
-    {
-      label: "Import or capture consented contacts",
+      label: "Paste numbers, upload Excel, or import contacts",
       done: data.onboarding.contactsImported,
-      href: "/contacts",
+      href: "/whatsapp",
     },
     {
-      label: "Launch your first campaign",
+      label: "Shoot your first WhatsApp campaign",
       done: data.onboarding.firstCampaignSent,
       href: "/whatsapp",
     },
@@ -107,71 +99,60 @@ export default function DashboardPage() {
 
   const statCards = [
     {
-      title: "Total Sent",
-      value: data.combined.sent,
+      title: "Messages Sent",
+      value: data.stats.sent,
       icon: Send,
-      sub: `WA: ${formatNumber(data.whatsapp.sent)} · Email: ${formatNumber(data.email.sent)}`,
+      sub: "100% Free Unlimited",
     },
     {
       title: "Delivered",
-      value: data.combined.delivered,
+      value: data.stats.delivered,
       icon: CheckCheck,
-      sub: `${formatPercent(data.combined.delivered, data.combined.sent)} delivery rate`,
+      sub: `${formatPercent(data.stats.delivered, data.stats.sent)} delivery rate`,
     },
     {
-      title: "Read / Opened",
-      value: data.combined.read,
+      title: "Read",
+      value: data.stats.read,
       icon: Eye,
-      sub: `${formatPercent(data.combined.read, data.combined.delivered)} engagement`,
+      sub: `${formatPercent(data.stats.read, data.stats.delivered)} read rate`,
     },
     {
-      title: "Failed / Bounced",
-      value: data.combined.failed,
-      icon: AlertTriangle,
-      sub: `${formatPercent(data.combined.failed, data.combined.sent)} failure rate`,
+      title: "Button Clicks",
+      value: data.stats.clicked,
+      icon: MousePointerClick,
+      sub: `${formatNumber(data.stats.replied)} customer replies`,
     },
     {
-      title: "Opted Out",
-      value: data.combined.optedOut,
-      icon: UserMinus,
-      sub: `${formatNumber(data.suppressedCount)} total suppressed`,
+      title: "Leads Captured",
+      value: data.leadsCount,
+      icon: UserCheck,
+      sub: `${formatNumber(data.suppressedCount)} opted out`,
     },
   ];
 
-  const maxChartVal = Math.max(
-    1,
-    data.whatsapp.sent,
-    data.email.sent,
-    data.whatsapp.delivered,
-    data.email.delivered
-  );
+  const maxFunnel = Math.max(1, data.stats.sent, data.stats.delivered, data.stats.read);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {data.workspace.name} Overview
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">
+              {data.workspace.name}
+            </h1>
+            <Badge variant="success">Free Plan</Badge>
+          </div>
           <p className="text-sm text-muted-foreground">
-            {formatNumber(data.totalContacts)} contacts &middot;{" "}
-            {formatNumber(data.workspace.creditBalance)} credits available
+            {formatNumber(data.totalContacts)} contacts ·{" "}
+            {formatNumber(data.leadsCount)} leads captured
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" asChild>
-            <Link href="/whatsapp">
-              <MessageSquare className="h-4 w-4 text-emerald-500" />
-              New WhatsApp
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href="/email">
-              <Mail className="h-4 w-4" />
-              New Email
-            </Link>
-          </Button>
-        </div>
+        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" asChild>
+          <Link href="/whatsapp">
+            <MessageSquare className="h-4 w-4" />
+            Open WhatsApp Studio
+          </Link>
+        </Button>
       </div>
 
       {/* Stat Cards */}
@@ -179,12 +160,12 @@ export default function DashboardPage() {
         {statCards.map((s) => {
           const Icon = s.icon;
           return (
-            <Card key={s.title}>
+            <Card key={s.title} className="bg-white">
               <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                 <CardTitle className="text-xs font-medium text-muted-foreground">
                   {s.title}
                 </CardTitle>
-                <Icon className="h-4 w-4 text-muted-foreground" />
+                <Icon className="h-4 w-4 text-emerald-600" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{formatNumber(s.value)}</div>
@@ -195,24 +176,24 @@ export default function DashboardPage() {
         })}
       </div>
 
-      {/* Onboarding Checklist + Channel Chart + Daily Limits */}
+      {/* Onboarding + Funnel + Guardrails */}
       <div className="grid lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-1">
+        <Card className="bg-white">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base">Onboarding Checklist</CardTitle>
-              <Badge variant={completedSteps === 4 ? "success" : "secondary"}>
-                {completedSteps}/4 Done
+              <CardTitle className="text-base">Quick Start Checklist</CardTitle>
+              <Badge variant={completedSteps === 3 ? "success" : "secondary"}>
+                {completedSteps}/3 Done
               </Badge>
             </div>
-            <CardDescription>Complete setup to start sending</CardDescription>
+            <CardDescription>Launch your WhatsApp campaigns in minutes</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {checklist.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
-                className="flex items-center justify-between rounded-lg border p-2.5 text-sm hover:bg-accent transition-colors"
+                className="flex items-center justify-between rounded-lg border p-2.5 text-sm hover:bg-slate-50 transition-colors"
               >
                 <div className="flex items-center gap-2.5">
                   {item.done ? (
@@ -230,76 +211,41 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-1">
+        <Card className="bg-white">
           <CardHeader>
-            <CardTitle className="text-base">Channel Funnel Comparison</CardTitle>
-            <CardDescription>Sent vs Delivered vs Read/Opened</CardDescription>
+            <CardTitle className="text-base">WhatsApp Interaction Funnel</CardTitle>
+            <CardDescription>Sent → Delivered → Read → Clicked</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             {[
-              {
-                label: "WhatsApp",
-                sent: data.whatsapp.sent,
-                delivered: data.whatsapp.delivered,
-                read: data.whatsapp.read,
-                color: "bg-emerald-500",
-              },
-              {
-                label: "Email",
-                sent: data.email.sent,
-                delivered: data.email.delivered,
-                read: data.email.read,
-                color: "bg-blue-500",
-              },
-            ].map((ch) => (
-              <div key={ch.label} className="space-y-2">
-                <div className="flex justify-between text-xs font-medium">
-                  <span>{ch.label}</span>
-                  <span className="text-muted-foreground">
-                    {formatNumber(ch.sent)} sent · {formatNumber(ch.read)} read
-                  </span>
+              { label: "Sent", val: data.stats.sent, cls: "bg-emerald-300" },
+              { label: "Delivered", val: data.stats.delivered, cls: "bg-emerald-500" },
+              { label: "Read", val: data.stats.read, cls: "bg-emerald-600" },
+              { label: "Button Clicks", val: data.stats.clicked, cls: "bg-sky-600" },
+            ].map((bar) => (
+              <div key={bar.label} className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span>{bar.label}</span>
+                  <span className="font-semibold">{formatNumber(bar.val)}</span>
                 </div>
-                <div className="space-y-1.5">
-                  <div className="h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className={`h-full ${ch.color} opacity-40`}
-                      style={{ width: `${Math.min(100, (ch.sent / maxChartVal) * 100)}%` }}
-                    />
-                  </div>
-                  <div className="h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className={`h-full ${ch.color} opacity-75`}
-                      style={{
-                        width: `${Math.min(100, (ch.delivered / maxChartVal) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className={`h-full ${ch.color}`}
-                      style={{ width: `${Math.min(100, (ch.read / maxChartVal) * 100)}%` }}
-                    />
-                  </div>
+                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className={`h-full ${bar.cls}`}
+                    style={{ width: `${Math.min(100, (bar.val / maxFunnel) * 100)}%` }}
+                  />
                 </div>
               </div>
             ))}
-            <p className="text-[11px] text-muted-foreground">
-              Bars top-to-bottom: Sent, Delivered, Read/Opened.
-            </p>
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-1">
+        <Card className="bg-white">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base">Daily Reputation Guardrails</CardTitle>
-              <ShieldAlert className="h-4 w-4 text-amber-500" />
+              <CardTitle className="text-base">Reputation & Opt-Out Safety</CardTitle>
+              <ShieldAlert className="h-4 w-4 text-emerald-600" />
             </div>
-            <CardDescription>
-              {data.workspace.isNewAccount
-                ? "New-account warm-up limits active"
-                : "Standard workspace limits"}
-            </CardDescription>
+            <CardDescription>Daily WhatsApp warm-up protection</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
@@ -309,7 +255,7 @@ export default function DashboardPage() {
                   {data.workspace.whatsappSentToday} / {data.workspace.dailyWhatsAppLimit}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-muted overflow-hidden">
+              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
                 <div
                   className="h-full bg-emerald-500"
                   style={{
@@ -324,44 +270,26 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs">
-                <span>Emails Sent Today</span>
-                <span className="font-medium">
-                  {data.workspace.emailSentToday} / {data.workspace.dailyEmailLimit}
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full bg-blue-500"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      (data.workspace.emailSentToday /
-                        Math.max(1, data.workspace.dailyEmailLimit)) *
-                        100
-                    )}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-              Every send enforces recorded consent + global suppression list checks.
+            <div className="rounded-lg bg-slate-50 border p-3 text-xs text-slate-600 flex items-center gap-2">
+              <UserMinus className="h-4 w-4 text-slate-400 shrink-0" />
+              <span>
+                Automatic <strong>STOP</strong> opt-out handling &amp; suppression list
+                always active.
+              </span>
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Recent Campaigns */}
-      <Card>
+      <Card className="bg-white">
         <CardHeader>
-          <CardTitle className="text-base">Recent Campaigns</CardTitle>
+          <CardTitle className="text-base">Recent WhatsApp Campaigns</CardTitle>
         </CardHeader>
         <CardContent>
           {data.recentCampaigns.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No campaigns launched yet. Start with WhatsApp or Email above!
+              No campaigns shot yet. Open WhatsApp Studio to shoot your first campaign!
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -369,39 +297,31 @@ export default function DashboardPage() {
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="py-2 pr-4">Campaign</th>
-                    <th className="py-2 pr-4">Channel</th>
                     <th className="py-2 pr-4">Status</th>
                     <th className="py-2 pr-4">Sent</th>
                     <th className="py-2 pr-4">Delivered</th>
-                    <th className="py-2 pr-4">Read / Opens</th>
-                    <th className="py-2 pr-4">Failed</th>
+                    <th className="py-2 pr-4">Read</th>
+                    <th className="py-2 pr-4">Clicks</th>
+                    <th className="py-2 pr-4">Leads</th>
                     <th className="py-2">Opted Out</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.recentCampaigns.map((c) => (
-                    <tr key={`${c.channel}-${c.id}`} className="border-b last:border-0">
+                    <tr key={c.id} className="border-b last:border-0">
                       <td className="py-2.5 pr-4 font-medium">{c.name}</td>
                       <td className="py-2.5 pr-4">
-                        <Badge variant="outline">{c.channel}</Badge>
-                      </td>
-                      <td className="py-2.5 pr-4">
-                        <Badge
-                          variant={
-                            c.status === "COMPLETED"
-                              ? "success"
-                              : c.status === "FAILED"
-                                ? "destructive"
-                                : "secondary"
-                          }
-                        >
+                        <Badge variant={c.status === "COMPLETED" ? "success" : "secondary"}>
                           {c.status}
                         </Badge>
                       </td>
                       <td className="py-2.5 pr-4">{formatNumber(c.sent)}</td>
                       <td className="py-2.5 pr-4">{formatNumber(c.delivered)}</td>
-                      <td className="py-2.5 pr-4">{formatNumber(c.engaged)}</td>
-                      <td className="py-2.5 pr-4">{formatNumber(c.failed)}</td>
+                      <td className="py-2.5 pr-4">{formatNumber(c.read)}</td>
+                      <td className="py-2.5 pr-4">{formatNumber(c.clicked)}</td>
+                      <td className="py-2.5 pr-4 font-semibold text-emerald-700">
+                        {formatNumber(c.leads)}
+                      </td>
                       <td className="py-2.5">{formatNumber(c.optedOut)}</td>
                     </tr>
                   ))}

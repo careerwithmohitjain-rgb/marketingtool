@@ -39,7 +39,7 @@ export default function CompliancePage() {
   const [consentText, setConsentText] = React.useState(
     "I agree to receive marketing messages via the selected channels and accept the Privacy Policy."
   );
-  const [chEmail, setChEmail] = React.useState(true);
+  const [chEmail, setChEmail] = React.useState(false);
   const [chWa, setChWa] = React.useState(true);
   const [origin, setOrigin] = React.useState("http://localhost:3000");
 

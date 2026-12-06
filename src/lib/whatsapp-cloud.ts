@@ -13,7 +13,7 @@ export interface MetaTemplatePayload {
   name: string;
   category: "MARKETING" | "UTILITY" | "AUTHENTICATION";
   language: string;
-  headerType: "NONE" | "TEXT" | "IMAGE" | "DOCUMENT";
+  headerType: "NONE" | "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT";
   headerContent?: string | null;
   bodyText: string;
   footerText?: string | null;
@@ -100,7 +100,11 @@ export function buildMetaTemplateComponents(input: MetaTemplatePayload) {
       format: "TEXT",
       text: input.headerContent,
     });
-  } else if (input.headerType === "IMAGE" || input.headerType === "DOCUMENT") {
+  } else if (
+    input.headerType === "IMAGE" ||
+    input.headerType === "VIDEO" ||
+    input.headerType === "DOCUMENT"
+  ) {
     components.push({
       type: "HEADER",
       format: input.headerType,
@@ -246,19 +250,26 @@ export async function sendWhatsAppTemplateMessage(params: {
   templateName: string;
   languageCode: string;
   bodyParams: string[];
-  headerType?: "NONE" | "TEXT" | "IMAGE" | "DOCUMENT";
+  headerType?: "NONE" | "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT";
   headerMediaUrl?: string | null;
 }) {
   const url = `https://graph.facebook.com/${APP_CONFIG.metaGraphVersion}/${params.phoneNumberId}/messages`;
 
   const components: Array<Record<string, unknown>> = [];
-  if (params.headerMediaUrl && (params.headerType === "IMAGE" || params.headerType === "DOCUMENT")) {
+  if (
+    params.headerMediaUrl &&
+    (params.headerType === "IMAGE" ||
+      params.headerType === "VIDEO" ||
+      params.headerType === "DOCUMENT")
+  ) {
     components.push({
       type: "header",
       parameters: [
         params.headerType === "IMAGE"
           ? { type: "image", image: { link: params.headerMediaUrl } }
-          : { type: "document", document: { link: params.headerMediaUrl } },
+          : params.headerType === "VIDEO"
+            ? { type: "video", video: { link: params.headerMediaUrl } }
+            : { type: "document", document: { link: params.headerMediaUrl } },
       ],
     });
   }

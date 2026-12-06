@@ -39,10 +39,12 @@ export async function processWhatsAppJob(job: Job<WhatsAppJobPayload>) {
     throw new Error("WhatsApp Business Cloud API config not found for workspace");
   }
 
-  // Respect Meta messaging tier pacing
+  // Respect Meta messaging tier pacing (only throttle when lower tiers require it)
   const tierLimits = getMetaTierLimits(config.messagingTier);
-  const minDelayMs = Math.ceil(1000 / Math.max(1, tierLimits.maxMessagesPerSecond));
-  await new Promise((resolve) => setTimeout(resolve, minDelayMs));
+  if (tierLimits.maxMessagesPerSecond < 50) {
+    const minDelayMs = Math.ceil(1000 / Math.max(1, tierLimits.maxMessagesPerSecond));
+    await new Promise((resolve) => setTimeout(resolve, minDelayMs));
+  }
 
   await prisma.whatsAppCampaign.updateMany({
     where: { id: data.campaignId, status: { in: ["QUEUED", "SCHEDULED"] } },
@@ -69,16 +71,16 @@ export async function processWhatsAppJob(job: Job<WhatsAppJobPayload>) {
     },
   });
 
-  await prisma.whatsAppCampaign.update({
+  const updatedCampaign = await prisma.whatsAppCampaign.update({
     where: { id: data.campaignId },
     data: { sentCount: { increment: 1 } },
+    select: { totalRecipients: true, sentCount: true, failedCount: true },
   });
 
-  // Check if all message logs for campaign are no longer QUEUED
-  const remaining = await prisma.whatsAppMessageLog.count({
-    where: { campaignId: data.campaignId, status: "QUEUED" },
-  });
-  if (remaining === 0) {
+  if (
+    updatedCampaign.sentCount + updatedCampaign.failedCount >=
+    updatedCampaign.totalRecipients
+  ) {
     await prisma.whatsAppCampaign.update({
       where: { id: data.campaignId },
       data: { status: "COMPLETED", completedAt: new Date() },
@@ -94,9 +96,9 @@ export function startWhatsAppWorker() {
     processWhatsAppJob,
     {
       connection: getRedisClient() as never,
-      concurrency: 5,
+      concurrency: 25,
       limiter: {
-        max: 20,
+        max: 80,
         duration: 1000,
       },
     }

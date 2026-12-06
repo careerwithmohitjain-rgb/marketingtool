@@ -65,6 +65,7 @@ model Workspace {
   whatsappCampaigns     WhatsAppCampaign[]
   whatsappMessageLogs   WhatsAppMessageLog[]
   whatsappInboxMessages WhatsAppInboxMessage[]
+  whatsappLeads         WhatsAppLead[]
   emailDomains          EmailDomain[]
   emailTemplates        EmailTemplate[]
   emailCampaigns        EmailCampaign[]
@@ -128,6 +129,7 @@ model Contact {
   consents              ContactConsent[]
   whatsappMessageLogs   WhatsAppMessageLog[]
   whatsappInboxMessages WhatsAppInboxMessage[]
+  whatsappLeads         WhatsAppLead[]
   emailMessageLogs      EmailMessageLog[]
 
   @@index([workspaceId, email])
@@ -239,6 +241,7 @@ enum WhatsAppHeaderType {
   NONE
   TEXT
   IMAGE
+  VIDEO
   DOCUMENT
 }
 
@@ -326,6 +329,8 @@ model WhatsAppCampaign {
   readCount       Int            @default(0)
   failedCount     Int            @default(0)
   repliedCount    Int            @default(0)
+  clickedCount    Int            @default(0)
+  leadsCount      Int            @default(0)
   optedOutCount   Int            @default(0)
   createdById     String
   createdAt       DateTime       @default(now())
@@ -337,6 +342,7 @@ model WhatsAppCampaign {
   createdBy   User                   @relation(fields: [createdById], references: [id])
   messageLogs WhatsAppMessageLog[]
   inboxMsgs   WhatsAppInboxMessage[]
+  leads       WhatsAppLead[]
 
   @@index([workspaceId, status])
 }
@@ -386,6 +392,39 @@ model WhatsAppInboxMessage {
   campaign  WhatsAppCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, phone, createdAt])
+}
+
+enum LeadStatus {
+  NEW
+  INTERESTED
+  QUALIFIED
+  CONVERTED
+  OPTED_OUT
+}
+
+model WhatsAppLead {
+  id               String     @id @default(cuid())
+  workspaceId      String
+  campaignId       String?
+  contactId        String?
+  phone            String
+  name             String     @default("")
+  status           LeadStatus @default(NEW)
+  interactionType  String     @default("REPLY")
+  buttonClicked    String?
+  lastMessage      String?
+  notes            String?
+  score            Int        @default(10)
+  lastInteractedAt DateTime   @default(now())
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  WhatsAppCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  contact   Contact?          @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, phone])
+  @@index([workspaceId, status])
 }
 
 // ==============================================================================

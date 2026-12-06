@@ -23,7 +23,7 @@ const createTemplateSchema = z.object({
     .regex(/^[a-z0-9_]+$/, "Template name must be lowercase alphanumeric and underscores"),
   category: z.enum(["MARKETING", "UTILITY", "AUTHENTICATION"]).default("MARKETING"),
   language: z.string().min(2).max(20).default("en_US"),
-  headerType: z.enum(["NONE", "TEXT", "IMAGE", "DOCUMENT"]).default("NONE"),
+  headerType: z.enum(["NONE", "TEXT", "IMAGE", "VIDEO", "DOCUMENT"]).default("NONE"),
   headerContent: z.string().optional().nullable(),
   bodyText: z.string().min(5).max(1024),
   footerText: z.string().max(60).optional().nullable(),

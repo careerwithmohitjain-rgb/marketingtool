@@ -62,8 +62,8 @@ export default function SignupPage() {
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Zap className="h-5 w-5" />
           </div>
-          <CardTitle className="text-2xl">Create your workspace</CardTitle>
-          <CardDescription>Includes 1,000 starter message credits</CardDescription>
+          <CardTitle className="text-2xl">Create your free workspace</CardTitle>
+          <CardDescription>100% Free Forever · Unlimited WhatsApp campaigns &amp; leads</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (
@@ -116,12 +116,12 @@ export default function SignupPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="address">Business Physical Address (for Email Footer)</Label>
+              <Label htmlFor="address">Business Location / City (optional)</Label>
               <Input
                 id="address"
                 value={physicalAddress}
                 onChange={(e) => setPhysicalAddress(e.target.value)}
-                placeholder="548 Market St, San Francisco, CA"
+                placeholder="Mumbai, India"
               />
             </div>
 
