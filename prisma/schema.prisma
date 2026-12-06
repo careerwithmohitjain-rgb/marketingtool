@@ -1,0 +1,573 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==============================================================================
+// AUTHENTICATION, WORKSPACES & ROLES
+// ==============================================================================
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model User {
+  id              String            @id @default(cuid())
+  name            String
+  email           String            @unique
+  passwordHash    String?
+  googleId        String?           @unique
+  avatarUrl       String?
+  emailVerifiedAt DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  memberships        WorkspaceMember[]
+  auditLogs          AuditLog[]
+  whatsappCampaigns  WhatsAppCampaign[]
+  emailCampaigns     EmailCampaign[]
+}
+
+model Workspace {
+  id                        String   @id @default(cuid())
+  name                      String
+  slug                      String   @unique
+  brandName                 String?
+  websiteUrl                String?
+  physicalAddress           String   @default("123 Business Ave, Suite 100, San Francisco, CA 94105")
+  creditBalance             Int      @default(1000)
+  isNewAccount              Boolean  @default(true)
+  dailyWhatsAppLimit        Int      @default(250)
+  dailyEmailLimit           Int      @default(500)
+  whatsappSentToday         Int      @default(0)
+  emailSentToday            Int      @default(0)
+  lastLimitResetAt          DateTime @default(now())
+  onboardingSteps           Json     @default("{\"whatsappConnected\":false,\"domainVerified\":false,\"contactsImported\":false,\"firstCampaignSent\":false}")
+  acceptableUseAcceptedAt   DateTime?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  members               WorkspaceMember[]
+  contacts              Contact[]
+  consents              ContactConsent[]
+  suppressionList       SuppressionEntry[]
+  segments              Segment[]
+  optInForms            OptInForm[]
+  whatsappConfig        WhatsAppConfig?
+  whatsappTemplates     WhatsAppTemplate[]
+  whatsappCampaigns     WhatsAppCampaign[]
+  whatsappMessageLogs   WhatsAppMessageLog[]
+  whatsappInboxMessages WhatsAppInboxMessage[]
+  emailDomains          EmailDomain[]
+  emailTemplates        EmailTemplate[]
+  emailCampaigns        EmailCampaign[]
+  emailMessageLogs      EmailMessageLog[]
+  creditTransactions    CreditTransaction[]
+  auditLogs             AuditLog[]
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole @default(MEMBER)
+  joinedAt    DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+// ==============================================================================
+// CONTACTS, CONSENT, SEGMENTS & SUPPRESSION
+// ==============================================================================
+
+enum Channel {
+  WHATSAPP
+  EMAIL
+}
+
+enum SuppressionChannel {
+  WHATSAPP
+  EMAIL
+  ALL
+}
+
+enum SuppressionReason {
+  UNSUBSCRIBED
+  STOP_KEYWORD
+  BOUNCED
+  SPAM_COMPLAINT
+  MANUAL
+}
+
+model Contact {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  firstName    String   @default("")
+  lastName     String   @default("")
+  email        String?
+  phone        String?
+  city         String?
+  country      String?
+  tags         String[] @default([])
+  customFields Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace             Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  consents              ContactConsent[]
+  whatsappMessageLogs   WhatsAppMessageLog[]
+  whatsappInboxMessages WhatsAppInboxMessage[]
+  emailMessageLogs      EmailMessageLog[]
+
+  @@index([workspaceId, email])
+  @@index([workspaceId, phone])
+  @@index([workspaceId, createdAt])
+}
+
+model ContactConsent {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  contactId     String
+  channel       Channel
+  consented     Boolean   @default(true)
+  source        String
+  consentedAt   DateTime  @default(now())
+  ipAddress     String?
+  proofMetadata Json?
+  revokedAt     DateTime?
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact   Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, channel])
+  @@index([workspaceId, channel, consented])
+}
+
+model SuppressionEntry {
+  id          String             @id @default(cuid())
+  workspaceId String
+  channel     SuppressionChannel
+  value       String
+  reason      SuppressionReason
+  source      String?
+  createdAt   DateTime           @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, channel, value])
+  @@index([workspaceId, value])
+}
+
+model Segment {
+  id                String             @id @default(cuid())
+  workspaceId       String
+  name              String
+  description       String?
+  channel           SuppressionChannel @default(ALL)
+  filterRules       Json               @default("{}")
+  contactCountCache Int                @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  workspace         Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  whatsappCampaigns WhatsAppCampaign[]
+  emailCampaigns    EmailCampaign[]
+
+  @@index([workspaceId])
+}
+
+model OptInForm {
+  id               String   @id @default(cuid())
+  workspaceId      String
+  name             String
+  slug             String   @unique
+  heading          String
+  description      String?
+  channels         String[] @default(["EMAIL", "WHATSAPP"])
+  fields           Json     @default("[\"firstName\",\"lastName\",\"email\",\"phone\",\"city\"]")
+  consentText      String   @default("I agree to receive marketing messages via the selected channels and accept the Privacy Policy.")
+  redirectUrl      String?
+  primaryColor     String   @default("#2563eb")
+  active           Boolean  @default(true)
+  submissionsCount Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+// ==============================================================================
+// MODULE 1: WHATSAPP BUSINESS CLOUD API
+// ==============================================================================
+
+enum WhatsAppMessagingTier {
+  TIER_250
+  TIER_1K
+  TIER_10K
+  TIER_100K
+  UNLIMITED
+}
+
+enum WhatsAppTemplateCategory {
+  MARKETING
+  UTILITY
+  AUTHENTICATION
+}
+
+enum WhatsAppTemplateStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  PAUSED
+}
+
+enum WhatsAppHeaderType {
+  NONE
+  TEXT
+  IMAGE
+  DOCUMENT
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  QUEUED
+  SENDING
+  COMPLETED
+  FAILED
+  PAUSED
+}
+
+enum WhatsAppMessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  REPLIED
+  OPTED_OUT
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+model WhatsAppConfig {
+  id                 String                @id @default(cuid())
+  workspaceId        String                @unique
+  accessToken        String
+  phoneNumberId      String
+  wabaId             String
+  displayPhoneNumber String?
+  verifiedName       String?
+  messagingTier      WhatsAppMessagingTier @default(TIER_250)
+  webhookVerified    Boolean               @default(false)
+  connectedAt        DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model WhatsAppTemplate {
+  id              String                   @id @default(cuid())
+  workspaceId     String
+  metaTemplateId  String?
+  name            String
+  category        WhatsAppTemplateCategory @default(MARKETING)
+  language        String                   @default("en_US")
+  status          WhatsAppTemplateStatus   @default(DRAFT)
+  headerType      WhatsAppHeaderType       @default(NONE)
+  headerContent   String?
+  bodyText        String
+  footerText      String?
+  buttons         Json                     @default("[]")
+  rejectionReason String?
+  lastSyncedAt    DateTime?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaigns WhatsAppCampaign[]
+
+  @@unique([workspaceId, name, language])
+  @@index([workspaceId, status])
+}
+
+model WhatsAppCampaign {
+  id              String         @id @default(cuid())
+  workspaceId     String
+  name            String
+  templateId      String
+  segmentId       String?
+  variableMapping Json           @default("{}")
+  headerMediaUrl  String?
+  status          CampaignStatus @default(DRAFT)
+  scheduledAt     DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  totalRecipients Int            @default(0)
+  sentCount       Int            @default(0)
+  deliveredCount  Int            @default(0)
+  readCount       Int            @default(0)
+  failedCount     Int            @default(0)
+  repliedCount    Int            @default(0)
+  optedOutCount   Int            @default(0)
+  createdById     String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  workspace   Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  template    WhatsAppTemplate       @relation(fields: [templateId], references: [id])
+  segment     Segment?               @relation(fields: [segmentId], references: [id])
+  createdBy   User                   @relation(fields: [createdById], references: [id])
+  messageLogs WhatsAppMessageLog[]
+  inboxMsgs   WhatsAppInboxMessage[]
+
+  @@index([workspaceId, status])
+}
+
+model WhatsAppMessageLog {
+  id            String                @id @default(cuid())
+  workspaceId   String
+  campaignId    String
+  contactId     String
+  phone         String
+  metaMessageId String?               @unique
+  status        WhatsAppMessageStatus @default(QUEUED)
+  errorCode     String?
+  errorMessage  String?
+  variablesUsed Json?
+  sentAt        DateTime?
+  deliveredAt   DateTime?
+  readAt        DateTime?
+  failedAt      DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  workspace Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  WhatsAppCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact   Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, status])
+  @@index([workspaceId, phone])
+}
+
+model WhatsAppInboxMessage {
+  id              String           @id @default(cuid())
+  workspaceId     String
+  contactId       String?
+  phone           String
+  direction       MessageDirection
+  messageType     String           @default("text")
+  body            String
+  metaMessageId   String?          @unique
+  isOptOutKeyword Boolean          @default(false)
+  readByTeam      Boolean          @default(false)
+  campaignId      String?
+  createdAt       DateTime         @default(now())
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contact   Contact?          @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  campaign  WhatsAppCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, phone, createdAt])
+}
+
+// ==============================================================================
+// MODULE 2: BULK EMAIL CAMPAIGNS
+// ==============================================================================
+
+enum EmailProviderType {
+  SES
+  RESEND
+  BREVO
+  SENDGRID
+}
+
+enum DomainStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum EmailMessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  BOUNCED
+  COMPLAINED
+  UNSUBSCRIBED
+  FAILED
+}
+
+model EmailDomain {
+  id                String            @id @default(cuid())
+  workspaceId       String
+  domain            String
+  provider          EmailProviderType @default(SES)
+  status            DomainStatus      @default(PENDING)
+  spfRecord         String
+  dkimTokens        Json              @default("[]")
+  dmarcRecord       String
+  verificationToken String?
+  verifiedAt        DateTime?
+  lastCheckedAt     DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, domain])
+}
+
+model EmailTemplate {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  subject     String   @default("")
+  previewText String?
+  blocks      Json     @default("[]")
+  htmlContent String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaigns EmailCampaign[]
+
+  @@index([workspaceId])
+}
+
+model EmailCampaign {
+  id                 String         @id @default(cuid())
+  workspaceId        String
+  name               String
+  subjectA           String
+  subjectB           String?
+  abTestEnabled      Boolean        @default(false)
+  abTestSplitPercent Int            @default(50)
+  previewText        String?
+  fromName           String
+  fromEmail          String
+  replyTo            String?
+  templateId         String?
+  htmlContent        String
+  segmentId          String?
+  status             CampaignStatus @default(DRAFT)
+  scheduledAt        DateTime?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  totalRecipients    Int            @default(0)
+  sentCount          Int            @default(0)
+  deliveredCount     Int            @default(0)
+  openCount          Int            @default(0)
+  uniqueOpenCount    Int            @default(0)
+  clickCount         Int            @default(0)
+  uniqueClickCount   Int            @default(0)
+  bounceCount        Int            @default(0)
+  complaintCount     Int            @default(0)
+  unsubscribeCount   Int            @default(0)
+  failedCount        Int            @default(0)
+  createdById        String
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  template    EmailTemplate?    @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  segment     Segment?          @relation(fields: [segmentId], references: [id], onDelete: SetNull)
+  createdBy   User              @relation(fields: [createdById], references: [id])
+  messageLogs EmailMessageLog[]
+
+  @@index([workspaceId, status])
+}
+
+model EmailMessageLog {
+  id                String             @id @default(cuid())
+  workspaceId       String
+  campaignId        String
+  contactId         String
+  email             String
+  variant           String             @default("A")
+  providerMessageId String?            @unique
+  status            EmailMessageStatus @default(QUEUED)
+  openCount         Int                @default(0)
+  clickCount        Int                @default(0)
+  errorMessage      String?
+  sentAt            DateTime?
+  openedAt          DateTime?
+  clickedAt         DateTime?
+  bouncedAt         DateTime?
+  unsubscribedAt    DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact   Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, status])
+  @@index([workspaceId, email])
+}
+
+// ==============================================================================
+// BILLING, CREDITS & AUDIT LOGS
+// ==============================================================================
+
+enum CreditTransactionType {
+  TOPUP
+  WHATSAPP_SEND
+  EMAIL_SEND
+  BONUS
+  REFUND
+}
+
+model CreditTransaction {
+  id                String                @id @default(cuid())
+  workspaceId       String
+  amount            Int
+  balanceAfter      Int
+  type              CreditTransactionType
+  description       String
+  referenceId       String?
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  createdAt         DateTime              @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  userId       String?
+  action       String
+  resourceType String
+  resourceId   String?
+  details      Json     @default("{}")
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, action])
+}
