@@ -52,10 +52,11 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
 
 export async function setSessionCookies(token: string, workspaceId?: string) {
   const cookieStore = await cookies();
+  const isHttps = (process.env.NEXT_PUBLIC_APP_URL || "").startsWith("https://");
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
@@ -64,7 +65,7 @@ export async function setSessionCookies(token: string, workspaceId?: string) {
     cookieStore.set(WORKSPACE_COOKIE_NAME, workspaceId, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     });
