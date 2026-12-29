@@ -189,6 +189,7 @@ export default function WhatsAppStudioPage() {
   const [sendNow, setSendNow] = React.useState(true);
   const [scheduledAt, setScheduledAt] = React.useState("");
   const [shooting, setShooting] = React.useState(false);
+  const [submittingCustom, setSubmittingCustom] = React.useState(false);
 
   // Lead CRM & Simulator State
   const [leadStatusFilter, setLeadStatusFilter] = React.useState("");
@@ -364,6 +365,51 @@ export default function WhatsAppStudioPage() {
   function addCustomButton() {
     if (buttons.length >= 3) return;
     setButtons((prev) => [...prev, { type: "QUICK_REPLY", text: "Click Here" }]);
+  }
+
+  async function handleSubmitCustomToMeta() {
+    setFeedback(null);
+    setSubmittingCustom(true);
+    try {
+      const slugName = (campName || `promo_${Date.now()}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9_]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 48);
+
+      const res = await fetch("/api/whatsapp/templates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: slugName || `promo_${Date.now()}`,
+          category: "MARKETING",
+          language: "en_US",
+          headerType,
+          headerContent:
+            headerType === "TEXT"
+              ? headerText || null
+              : headerType === "NONE"
+                ? null
+                : headerMediaUrl || null,
+          bodyText,
+          footerText: footerText || null,
+          buttons: buttons.filter((b) => b.text.trim()),
+          submitToMeta: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "err", msg: data.error || "Meta template submission failed" });
+        return;
+      }
+      setFeedback({
+        type: "ok",
+        msg: `Submitted "${data.template.name}" (${data.template.status}) to Meta! Wait ~1 min, click Sync Statuses in Templates, then shoot via Saved Templates.`,
+      });
+      await loadData();
+    } finally {
+      setSubmittingCustom(false);
+    }
   }
 
   async function handleShootCampaign(e: React.FormEvent) {
@@ -855,8 +901,20 @@ export default function WhatsAppStudioPage() {
                   </div>
                 ) : (
                   <>
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
-                      <strong>Note for Live Meta Sending:</strong> Meta requires every template name to be approved in your Meta WABA first. Use <strong>Saved Templates</strong> (like <code>hello_world</code>) for instant live delivery, or create &amp; submit a new template under the <strong>Templates</strong> tab.
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <span>
+                        <strong>Live Meta Rule:</strong> Submit your custom design to Meta for quick approval (~1 min), or switch to <strong>Saved Templates</strong> (like <code>hello_world</code>) to shoot right now.
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={submittingCustom}
+                        onClick={handleSubmitCustomToMeta}
+                        className="shrink-0 bg-white border-amber-300 text-amber-900 hover:bg-amber-100"
+                      >
+                        {submittingCustom ? "Submitting..." : "Submit Design to Meta"}
+                      </Button>
                     </div>
                     {/* Header Attachment Picker */}
                     <div className="space-y-2">

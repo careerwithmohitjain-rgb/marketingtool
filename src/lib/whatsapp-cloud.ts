@@ -189,13 +189,86 @@ export async function verifyMetaPhoneNumber(params: {
   };
 }
 
+export async function uploadMediaHandleToMeta(params: {
+  accessToken: string;
+  mediaUrl: string;
+}): Promise<string> {
+  // 1. Discover Meta App ID dynamically from the access token
+  const appRes = await fetch(
+    `https://graph.facebook.com/${APP_CONFIG.metaGraphVersion}/app`,
+    { headers: { Authorization: `Bearer ${params.accessToken}` } }
+  );
+  if (!appRes.ok) {
+    throw new Error(`Could not resolve Meta App ID (${appRes.status}): ${await appRes.text()}`);
+  }
+  const appJson = (await appRes.json()) as { id: string };
+
+  // 2. Download the uploaded media bytes (e.g. from Supabase Storage)
+  const fileRes = await fetch(params.mediaUrl);
+  if (!fileRes.ok) {
+    throw new Error(`Could not fetch media URL (${fileRes.status}) for Meta upload`);
+  }
+  const contentType = fileRes.headers.get("content-type") || "image/png";
+  const arrayBuffer = await fileRes.arrayBuffer();
+
+  // 3. Create Resumable Upload session
+  const sessionRes = await fetch(
+    `https://graph.facebook.com/${APP_CONFIG.metaGraphVersion}/${appJson.id}/uploads?file_length=${arrayBuffer.byteLength}&file_type=${encodeURIComponent(contentType)}`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${params.accessToken}` },
+    }
+  );
+  if (!sessionRes.ok) {
+    throw new Error(`Meta upload session failed (${sessionRes.status}): ${await sessionRes.text()}`);
+  }
+  const sessionJson = (await sessionRes.json()) as { id: string };
+
+  // 4. Upload file bytes to get header_handle (`h`)
+  const uploadRes = await fetch(
+    `https://graph.facebook.com/${APP_CONFIG.metaGraphVersion}/${sessionJson.id}`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `OAuth ${params.accessToken}`,
+        file_offset: "0",
+      },
+      body: arrayBuffer,
+    }
+  );
+  if (!uploadRes.ok) {
+    throw new Error(`Meta media handle upload failed (${uploadRes.status}): ${await uploadRes.text()}`);
+  }
+  const uploadJson = (await uploadRes.json()) as { h?: string };
+  if (!uploadJson.h) {
+    throw new Error("Meta upload did not return a header handle");
+  }
+  return uploadJson.h;
+}
+
 export async function submitTemplateToMeta(params: {
   accessToken: string;
   wabaId: string;
   template: MetaTemplatePayload;
 }) {
   const url = `https://graph.facebook.com/${APP_CONFIG.metaGraphVersion}/${params.wabaId}/message_templates`;
-  const components = buildMetaTemplateComponents(params.template);
+  let templateToBuild = params.template;
+
+  // If header is IMAGE/VIDEO/DOCUMENT and headerContent is an HTTPS URL, convert to Meta header_handle
+  if (
+    (params.template.headerType === "IMAGE" ||
+      params.template.headerType === "VIDEO" ||
+      params.template.headerType === "DOCUMENT") &&
+    params.template.headerContent?.startsWith("http")
+  ) {
+    const handle = await uploadMediaHandleToMeta({
+      accessToken: params.accessToken,
+      mediaUrl: params.template.headerContent,
+    });
+    templateToBuild = { ...params.template, headerContent: handle };
+  }
+
+  const components = buildMetaTemplateComponents(templateToBuild);
 
   const res = await fetch(url, {
     method: "POST",

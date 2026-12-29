@@ -116,9 +116,20 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  const isDemoSandbox = config.accessToken.startsWith("EAAG_DEMO_");
+
   // 1. Resolve template (approved template or custom campaign design)
   let template;
   if (parsed.data.designMode === "custom" && parsed.data.customDesign) {
+    if (!isDemoSandbox) {
+      return NextResponse.json(
+        {
+          error:
+            "Live Meta Cloud API requires Meta-approved templates. Click 'Submit Custom Design to Meta' first (takes ~1 min to approve), or switch to Saved Templates (e.g. hello_world).",
+        },
+        { status: 400 }
+      );
+    }
     const cd = parsed.data.customDesign;
     const customName = `campaign_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     template = await prisma.whatsAppTemplate.create({
@@ -361,7 +372,6 @@ export async function POST(request: NextRequest) {
       ? scheduledDate.getTime() - Date.now()
       : 0;
 
-  const isDemoSandbox = config.accessToken.startsWith("EAAG_DEMO_");
   const resolvedMediaUrl =
     parsed.data.headerMediaUrl ||
     parsed.data.customDesign?.headerMediaUrl ||
